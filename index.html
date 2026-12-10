@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ćwiczenia z grafiki wektorowej</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ee;color:#1d2433;display:grid;place-items:center;min-height:100vh}
+  .wrap{max-width:720px;padding:24px}
+  h1{font-size:28px;margin:0 0 6px}
+  p{color:#6b7280;margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  a.card{display:block;background:#fff;border:1px solid #e4dfd4;border-radius:16px;padding:20px;text-decoration:none;color:inherit;transition:border-color .15s, transform .15s}
+  a.card:hover{border-color:#2f6df6;transform:translateY(-2px)}
+  a.card h2{margin:12px 0 4px;font-size:19px}
+  a.card span{color:#6b7280;font-size:14px;line-height:1.45}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Ćwiczenia z grafiki wektorowej</h1>
+    <p>Wybierz ćwiczenie.</p>
+    <div class="grid">
+      <a class="card" href="bezier.html">
+        <svg width="64" height="40" viewBox="0 0 64 40"><path d="M6 32C6 8 58 8 58 32" fill="none" stroke="#2f6df6" stroke-width="2.5"/><line x1="6" y1="32" x2="6" y2="10" stroke="#7ea2fb"/><line x1="58" y1="32" x2="58" y2="10" stroke="#7ea2fb"/><circle cx="6" cy="10" r="3" fill="#2f6df6"/><circle cx="58" cy="10" r="3" fill="#2f6df6"/></svg>
+        <h2>Pióro Béziera</h2>
+        <span>Odrysuj kształty narzędziem pióro: punkty, uchwyty i krzywe.</span>
+      </a>
+      <a class="card" href="boolean.html">
+        <svg width="64" height="40" viewBox="0 0 64 40"><path d="M10 20a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M24 20a12 12 0 1 0 24 0a12 12 0 1 0 -24 0" fill="#2f6df6" fill-rule="evenodd"/></svg>
+        <h2>Łączenie kształtów</h2>
+        <span>Suma, odejmowanie, część wspólna i wykluczanie — zbuduj kształt z prostych figur.</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

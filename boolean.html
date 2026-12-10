@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Łączenie kształtów — ćwiczenia z operacji logicznych</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --panel:#ffffff; --ink:#1d2433; --muted:#6b7280; --line:#e4dfd4;
+    --accent:#2f6df6; --ok:#16a36a; --bad:#e5484d; --hint:#ff7a45;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+  header{flex:none;display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header a.back{color:var(--muted);text-decoration:none;font-size:14px}
+  header a.back:hover{color:var(--ink)}
+  header h1{font-size:17px;margin:0;font-weight:650}
+  .levels{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .levels button{width:25px;height:25px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font:600 11px system-ui;color:var(--muted)}
+  .levels button:hover{border-color:var(--accent)}
+  .levels button.done{background:var(--ok);border-color:var(--ok);color:#fff}
+  .levels button.current{outline:2px solid var(--accent);outline-offset:2px;color:var(--ink)}
+  .levels button.done.current{color:#fff}
+  main{flex:1;min-height:0;width:100%;max-width:1500px;margin:0 auto;padding:12px 20px 16px;display:flex;flex-direction:column;gap:10px}
+  .info{flex:none;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .info h2{margin:0;font-size:22px;white-space:nowrap}
+  .info h2 small{font-size:13px;color:var(--muted);font-weight:500;margin-left:6px}
+  .info p{margin:0;color:var(--muted);line-height:1.4;font-size:14.5px;flex:1;min-width:260px}
+  .layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}
+  .stage{position:relative;min-height:0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    background-image:radial-gradient(#ece8df 1px,transparent 1px);background-size:20px 20px}
+  canvas#board{display:block;touch-action:none}
+  aside{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .card h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  canvas#target{display:block;width:100%;height:auto;border-radius:8px;background:#faf8f3}
+  .ops{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .op{display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:4px 6px;cursor:pointer;font:500 11.5px/1.15 system-ui;color:var(--ink);text-align:left}
+  .op:hover:not(:disabled){border-color:var(--accent);background:#f4f7ff}
+  .op:disabled{opacity:.4;cursor:not-allowed}
+  .op svg{width:26px;height:26px;flex:none;color:var(--accent)}
+  .op kbd{display:none}
+  .selnote{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--muted)}
+  .selnote b{color:var(--ink)}
+  @media (max-height:760px){ .tips{display:none} }
+  .row{display:flex;gap:6px}
+  .row + .row{margin-top:6px}
+  .btn{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;font:500 12.5px system-ui;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:#cfc8b9}
+  .btn.on{background:#fff2eb;border-color:var(--hint);color:#b8461a}
+  .status{font-size:13px;line-height:1.45;color:var(--muted)}
+  .status.ok{color:var(--ok);font-weight:600}
+  .status.bad{color:var(--bad)}
+  .hint{font-size:13px;line-height:1.45;color:#3b4252;display:none;margin-top:6px}
+  .hint.show{display:block}
+  .hint ol{margin:4px 0 0;padding-left:18px}
+  .tips{font-size:12.5px;line-height:1.5;color:#4b5563}
+  .tips b{color:var(--ink)}
+  .win{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;display:none;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);white-space:nowrap}
+  .win.show{display:flex}
+  .win .btn{background:transparent;color:#fff;border-color:#4b5563;flex:none}
+  .win .btn.primary{background:var(--ok);border-color:var(--ok)}
+  /* wąskie ekrany (telefon): wtedy dopuszczamy przewijanie */
+  @media (max-width:820px), (max-height:460px){
+    body{height:auto;overflow:auto}
+    .layout{grid-template-columns:1fr}
+    .stage{height:62vh}
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html">← Powrót</a>
+  <h1>Łączenie kształtów</h1>
+  <nav class="levels" id="levels"></nav>
+</header>
+
+<main>
+  <div class="info">
+    <h2 id="lvlName"></h2>
+    <p id="lvlDesc"></p>
+  </div>
+
+  <div class="layout">
+    <div class="stage" id="stage">
+      <canvas id="board"></canvas>
+      <div class="win" id="win">
+        <span id="winText">Brawo!</span>
+        <button class="btn" id="winStay">Zostań</button>
+        <button class="btn primary" id="winNext">Następny poziom →</button>
+      </div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h3>Cel</h3>
+        <canvas id="target"></canvas>
+      </div>
+      <div class="card">
+        <h3>Operacje</h3>
+        <div class="ops">
+          <button class="op" data-op="union" title="Suma">
+            <svg viewBox="0 0 34 34"><path d="M6 17a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0M13 17a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0" fill="currentColor"/></svg>
+            Suma <kbd>1</kbd></button>
+          <button class="op" data-op="minus" title="Odejmij przód">
+            <svg viewBox="0 0 34 34"><defs><mask id="mm"><rect width="34" height="34" fill="#fff"/><circle cx="20.5" cy="17" r="7.5" fill="#000"/></mask></defs>
+              <circle cx="13.5" cy="17" r="7.5" fill="currentColor" mask="url(#mm)"/><circle cx="20.5" cy="17" r="7.5" fill="none" stroke="currentColor" stroke-dasharray="2 2"/></svg>
+            Odejmij przód <kbd>2</kbd></button>
+          <button class="op" data-op="intersect" title="Część wspólna">
+            <svg viewBox="0 0 34 34"><defs><clipPath id="ci"><circle cx="13.5" cy="17" r="7.5"/></clipPath></defs>
+              <circle cx="13.5" cy="17" r="7.5" fill="none" stroke="currentColor" stroke-dasharray="2 2"/><circle cx="20.5" cy="17" r="7.5" fill="none" stroke="currentColor" stroke-dasharray="2 2"/>
+              <circle cx="20.5" cy="17" r="7.5" fill="currentColor" clip-path="url(#ci)"/></svg>
+            Część wspólna <kbd>3</kbd></button>
+          <button class="op" data-op="exclude" title="Wyklucz">
+            <svg viewBox="0 0 34 34"><path d="M6 17a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0M13 17a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0" fill="currentColor" fill-rule="evenodd"/></svg>
+            Wyklucz <kbd>4</kbd></button>
+        </div>
+        <p class="selnote">Zaznaczanie kilku kształtów: klik z wciśniętym <b>SHIFT</b> lub <b>CTRL</b>.</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button class="btn" id="bUndo">Cofnij</button>
+          <button class="btn" id="bReset">Od nowa</button>
+        </div>
+        <div class="row">
+          <button class="btn on" id="bGhost">Kontur (G)</button>
+          <button class="btn" id="bHint">Podpowiedź (H)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="status" id="status"></div>
+        <div class="hint" id="hint"></div>
+      </div>
+      <div class="card tips">
+        <b>Przeciągnij</b> elementy z prawej strony na kontur projektu po lewej — przy celu same „przyskoczą”.
+        Kilka kształtów zaznaczysz, klikając je z wciśniętym <b>SHIFT</b> lub <b>CTRL</b>; <b>Ctrl+A</b> zaznacza wszystko.
+        Wyżej leżą kształty dodane później; <b>Odejmij przód</b> wycina je z najniższego.
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  // Plansza: po lewej obszar projektu (kontur celu), po prawej półka z elementami.
+  // Kształty poziomów są opisane w układzie 800×500 (środek x=400) i przesuwane o OX do lewej strefy.
+  const W = 1160, H = 500, ZONE = 600, OX = -100;
+  const COLORS = ['#5b8def', '#f2a93b', '#4cc38a', '#e5649a', '#8f6ff0', '#3cbfd0', '#f07a4a', '#9bbb3b'];
+  const MATCH = 0.985;   // wymagane pokrycie z celem (IoU)
+  const SNAP = 14;       // przyciąganie do miejsca docelowego (px planszy)
+
+  // ---------- kształty (ścieżki SVG, po M tylko komendy względne) ----------
+  const circle = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  const rect = (x, y, w, h, r = 0) => r
+    ? `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`
+    : `M${x} ${y}h${w}v${h}h${-w}Z`;
+  const poly = (...p) => `M${p[0][0]} ${p[0][1]}` + p.slice(1).map((q, i) => `l${q[0] - p[i][0]} ${q[1] - p[i][1]}`).join('') + 'Z';
+
+  // drzewa celu: liczby = indeksy kształtów
+  const U = (...c) => ({ op: 'union', c }), M = (...c) => ({ op: 'minus', c }),
+        I = (...c) => ({ op: 'intersect', c }), X = (...c) => ({ op: 'exclude', c });
+
+  const petals = [];
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; petals.push(circle(Math.round(400 + 95 * Math.cos(a)), Math.round(250 + 95 * Math.sin(a)), 68)); }
+
+  // fixed = kształty, które leżą już na miejscu i nie dają się przesuwać (np. pomocnicze „noże”)
+  const LEVELS = [
+    { name: 'Pigułka',
+      desc: 'Przeciągnij oba koła na końce prostokąta, a potem połącz wszystko w jeden kształt.',
+      shapes: [rect(250, 190, 300, 120), circle(250, 250, 60), circle(550, 250, 60)], fixed: [0],
+      target: U(0, 1, 2),
+      hint: ['Ustaw koła na konturze', 'Ctrl+A (zaznacz wszystko)', 'Suma'] },
+    { name: 'Rogalik',
+      desc: 'Ustaw mniejsze koło tak, żeby wycięło z dużego kształt rogalika. Górny kształt działa jak foremka.',
+      shapes: [circle(370, 260, 160), circle(450, 205, 140)], fixed: [0],
+      target: M(0, 1),
+      hint: ['Ustaw małe koło tak, by jego krawędź pokryła wewnętrzny łuk konturu', 'Zaznacz oba', 'Odejmij przód'] },
+    { name: 'Soczewka',
+      desc: 'Zsuń koła tak, aby ich wspólna część miała kształt soczewki z konturu.',
+      shapes: [circle(320, 250, 150), circle(480, 250, 150)], fixed: [0],
+      target: I(0, 1),
+      hint: ['Ustaw drugie koło (lewy łuk konturu to jego krawędź)', 'Zaznacz oba', 'Część wspólna'] },
+    { name: 'Ramka',
+      desc: 'Skrzyżuj paski. Tam, gdzie się nakładają, ma powstać dziura.',
+      shapes: [rect(180, 200, 440, 100), rect(350, 80, 100, 340)], fixed: [0],
+      target: X(0, 1),
+      hint: ['Ustaw pionowy pasek na konturze', 'Zaznacz oba', 'Wyklucz'] },
+    { name: 'Bałwan',
+      desc: 'Ułóż trzy kule jedna na drugiej i połącz je w jeden kształt.',
+      shapes: [circle(400, 385, 85), circle(400, 245, 65), circle(400, 140, 45)], fixed: [],
+      target: U(0, 1, 2),
+      hint: ['Ustaw kule na konturze', 'Zaznacz wszystko', 'Suma'] },
+    { name: 'Most',
+      desc: 'Wytnij dwa łuki z płyty mostu. Koła mogą wystawać poza płytę — to nic nie szkodzi.',
+      shapes: [rect(200, 220, 400, 180), circle(300, 400, 70), circle(500, 400, 70)], fixed: [],
+      target: M(0, 1, 2),
+      hint: ['Ustaw płytę i oba koła (środki na dolnej krawędzi)', 'Zaznacz wszystko', 'Odejmij przód'] },
+    { name: 'Kropla',
+      desc: 'Koło i trójkąt nad nim zlewają się w kroplę.',
+      shapes: [circle(400, 300, 100), poly([315, 255], [485, 255], [400, 110])], fixed: [],
+      target: U(0, 1),
+      hint: ['Ustaw koło i trójkąt', 'Zaznacz oba', 'Suma'] },
+    { name: 'Gwiazdka',
+      desc: 'Dwa trójkąty: jeden ostrzem w górę, drugi w dół. Część wspólna ma zniknąć.',
+      shapes: [poly([400, 150], [515, 350], [285, 350]), poly([400, 390], [285, 190], [515, 190])], fixed: [],
+      target: X(0, 1),
+      hint: ['Ustaw oba trójkąty', 'Zaznacz oba', 'Wyklucz'] },
+    { name: 'Wieża',
+      desc: 'Najpierw ustaw mur na konturze, potem rozmieść na nim blanki, okno i drzwi i wytnij je wszystkie jednym ruchem.',
+      shapes: [rect(290, 130, 220, 310), rect(320, 130, 40, 45), rect(380, 130, 40, 45), rect(440, 130, 40, 45),
+               circle(400, 255, 20), circle(400, 375, 35), rect(365, 375, 70, 65)], fixed: [],
+      target: M(0, 1, 2, 3, 4, 5, 6),
+      hint: ['Ustaw mur i wszystkie wycięcia w konturze', 'Zaznacz wszystko (mur leży najniżej)', 'Odejmij przód'] },
+    { name: 'Tarcza strzelnicza',
+      desc: 'Cztery koła o wspólnym środku. Wykluczanie zostawia co drugi pierścień.',
+      shapes: [circle(400, 250, 132), circle(400, 250, 99), circle(400, 250, 66), circle(400, 250, 33)], fixed: [],
+      target: X(0, 1, 2, 3),
+      hint: ['Ustaw koła współśrodkowo', 'Zaznacz wszystko', 'Wyklucz'] },
+    { name: 'Ser',
+      desc: 'Klin sera z dziurami. Najpierw rozmieść dziury, potem wytnij je wszystkie naraz.',
+      shapes: [poly([200, 400], [600, 400], [600, 220]), circle(480, 340, 25), circle(540, 300, 18), circle(560, 370, 15), circle(360, 370, 20)], fixed: [],
+      target: M(0, 1, 2, 3, 4),
+      hint: ['Ustaw klin i dziury', 'Zaznacz wszystko', 'Odejmij przód'] },
+    { name: 'Okno',
+      desc: 'Rama okna powstaje z prostokąta, z którego wycinasz cztery szyby.',
+      shapes: [rect(250, 130, 300, 280), rect(270, 150, 120, 115), rect(410, 150, 120, 115), rect(270, 285, 120, 105), rect(410, 285, 120, 105)], fixed: [],
+      target: M(0, 1, 2, 3, 4),
+      hint: ['Ustaw ramę i szyby', 'Zaznacz wszystko', 'Odejmij przód'] },
+    { name: 'Chmurka',
+      desc: 'Trzy kłęby i zaokrąglona podstawa tworzą jedną chmurę.',
+      shapes: [circle(320, 260, 70), circle(410, 220, 90), circle(500, 265, 65), rect(250, 260, 320, 90, 45)], fixed: [],
+      target: U(0, 1, 2, 3),
+      hint: ['Ustaw kłęby i podstawę', 'Zaznacz wszystko', 'Suma'] },
+    { name: 'Lody',
+      desc: 'Wafel, gałka i wisienka na czubku.',
+      shapes: [poly([310, 250], [490, 250], [400, 450]), circle(400, 215, 95), circle(400, 108, 22)], fixed: [],
+      target: U(0, 1, 2),
+      hint: ['Ustaw wafel, gałkę i wisienkę', 'Zaznacz wszystko', 'Suma'] },
+    { name: 'Kwiatek',
+      desc: 'Ułóż sześć płatków i środek kwiatka. Płatki zlewają się w jeden kształt, a środek ma zostać pusty.',
+      shapes: [...petals, circle(400, 250, 48)], fixed: [],
+      target: M(U(0, 1, 2, 3, 4, 5), 6),
+      hint: ['Ustaw płatki na konturze (każdy pasuje w dowolne miejsce) i środek w dziurze', 'Zaznacz płatki (bez środka) → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Dom',
+      desc: 'Najpierw połącz ściany z dachem, dopiero potem wytnij drzwi i okna.',
+      shapes: [rect(280, 250, 240, 190), poly([250, 255], [400, 130], [550, 255]), rect(375, 350, 50, 90), rect(305, 290, 45, 45), rect(450, 290, 45, 45)], fixed: [],
+      target: M(U(0, 1), 2, 3, 4),
+      hint: ['Ustaw wszystkie elementy', 'Ściany + dach → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Kotek',
+      desc: 'Głowa i dwa uszy to jeden kształt, a oczy to dziury.',
+      shapes: [circle(400, 280, 130), poly([290, 230], [300, 110], [380, 170]), poly([510, 230], [500, 110], [420, 170]), circle(355, 270, 16), circle(445, 270, 16)], fixed: [],
+      target: M(U(0, 1, 2), 3, 4),
+      hint: ['Ustaw głowę, uszy i oczy', 'Głowa + uszy → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Prezent',
+      desc: 'Pudełko z pokrywką przecinają dwie wstążki — w gotowym kształcie są szczelinami.',
+      shapes: [rect(280, 250, 240, 180), rect(260, 210, 280, 50), rect(390, 210, 20, 220), rect(280, 330, 240, 16)], fixed: [],
+      target: M(U(0, 1), 2, 3),
+      hint: ['Ustaw pudełko, pokrywkę i wstążki', 'Pudełko + pokrywka → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Żarówka',
+      desc: 'Bańka i trzonek to jeden kształt. Paski na trzonku to szczeliny — mogą wystawać poza trzonek.',
+      shapes: [circle(400, 220, 110), rect(355, 300, 90, 90), rect(350, 340, 100, 10), rect(350, 365, 100, 10)], fixed: [],
+      target: M(U(0, 1), 2, 3),
+      hint: ['Ustaw bańkę, trzonek i paski', 'Bańka + trzonek → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Klucz',
+      desc: 'Uchwyt klucza to pierścień. Wytnij go najpierw, a dopiero potem dołącz trzon i ząbki.',
+      shapes: [circle(280, 250, 70), circle(280, 250, 30), rect(340, 235, 230, 30), rect(500, 265, 20, 40), rect(540, 265, 20, 40)], fixed: [],
+      target: U(M(0, 1), 2, 3, 4),
+      hint: ['Ustaw wszystkie elementy', 'Duże + małe koło → Odejmij przód', 'Zaznacz wszystko → Suma'] },
+    { name: 'Kubek',
+      desc: 'Ucho kubka to pierścień przyklejony do boku naczynia.',
+      shapes: [rect(300, 180, 170, 230, 20), circle(510, 295, 70), circle(510, 295, 38)], fixed: [],
+      target: U(0, M(1, 2)),
+      hint: ['Ustaw kubek i oba koła ucha', 'Duże + małe koło → Odejmij przód', 'Kubek + ucho → Suma'] },
+    { name: 'Puzzel',
+      desc: 'Kwadrat z dwoma wypustkami i jednym wcięciem. Wszystkie koła są takie same.',
+      shapes: [rect(300, 180, 200, 200), circle(520, 280, 35), circle(400, 400, 35), circle(400, 180, 35)], fixed: [],
+      target: M(U(0, 1, 2), 3),
+      hint: ['Ustaw kwadrat i trzy koła', 'Kwadrat + dwie wypustki → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Samochód',
+      desc: 'Karoseria, kabina i koła to jeden kształt, a szyby to wycięcia w kabinie.',
+      shapes: [rect(220, 270, 360, 90, 20), rect(300, 195, 190, 85, 20), circle(300, 365, 40), circle(500, 365, 40), rect(320, 212, 70, 50), rect(405, 212, 65, 50)], fixed: [],
+      target: M(U(0, 1, 2, 3), 4, 5),
+      hint: ['Ustaw wszystkie elementy', 'Karoseria + kabina + koła → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Buźka',
+      desc: 'Oczy i usta to dziury. Usta to połowa koła — przytnij je prostokątem z przerywanego obrysu.',
+      shapes: [circle(400, 250, 160), circle(345, 200, 22), circle(455, 200, 22), circle(400, 265, 80), rect(300, 265, 200, 85)], fixed: [], helpers: [4],
+      target: M(0, 1, 2, I(3, 4)),
+      hint: ['Ustaw twarz, oczy, koło ust i prostokąt na obrysie', 'Koło ust + prostokąt → Część wspólna', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Grzybek',
+      desc: 'Kapelusz to połowa koła, a kropki to dziury. Prostokąt-nóż połóż na przerywanym obrysie. Kolejność kroków ma znaczenie.',
+      shapes: [rect(362, 250, 76, 170, 20), circle(400, 280, 140), rect(240, 125, 320, 155), circle(340, 215, 22), circle(450, 190, 26)], fixed: [], helpers: [2],
+      target: M(U(0, I(1, 2)), 3, 4),
+      hint: ['Ustaw nóżkę, duże koło (łuk konturu), prostokąt na przerywanym obrysie i kropki', 'Koło + prostokąt → Część wspólna', 'Nóżka + półkole → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Rybka',
+      desc: 'Tułów rybki to wspólna część dwóch kół. Potem dołącz ogon i wytnij oko.',
+      shapes: [circle(380, 320, 120), circle(380, 180, 120), poly([470, 250], [560, 195], [560, 305]), circle(325, 240, 11)], fixed: [],
+      target: M(U(I(0, 1), 2), 3),
+      hint: ['Ustaw oba koła, ogon i oko', 'Dwa koła → Część wspólna', 'Tułów + ogon → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Oko',
+      desc: 'Kształt oka to część wspólna dwóch kół. Tęczówka to pierścień wycięty z oka — źrenica zostaje.',
+      shapes: [circle(400, 320, 120), circle(400, 180, 120), circle(400, 250, 45), circle(400, 250, 22)], fixed: [],
+      target: M(I(0, 1), M(2, 3)),
+      hint: ['Ustaw wszystkie koła', 'Dwa duże koła → Część wspólna', 'Tęczówka + źrenica → Odejmij przód', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Rakieta',
+      desc: 'Kadłub to część wspólna dwóch kół, do niego dochodzą stateczniki, a na końcu wycinasz okienko.',
+      shapes: [circle(340, 260, 120), circle(460, 260, 120), poly([352, 290], [310, 400], [380, 350]), poly([448, 290], [490, 400], [420, 350]), circle(400, 225, 22)], fixed: [],
+      target: M(U(I(0, 1), 2, 3), 4),
+      hint: ['Ustaw koła, stateczniki i okienko', 'Dwa koła → Część wspólna', 'Kadłub + stateczniki → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+    { name: 'Parasol',
+      desc: 'Czasza to połowa koła (przytnij ją prostokątem z obrysu) z trzema falami wyciętymi od dołu. Rączkę dołączasz na końcu.',
+      shapes: [circle(400, 290, 140), rect(250, 140, 300, 150), circle(330, 290, 36), circle(400, 290, 36), circle(470, 290, 36), rect(393, 260, 14, 150, 7)], fixed: [], helpers: [1],
+      target: U(M(I(0, 1), 2, 3, 4), 5),
+      hint: ['Ustaw koło, prostokąt na obrysie, trzy małe koła i rączkę', 'Koło + prostokąt → Część wspólna', 'Czasza + małe koła → Odejmij przód', 'Czasza + rączka → Suma'] },
+    { name: 'Kłódka',
+      desc: 'Pałąk to pierścień przycięty od dołu prostokątem-nożem (połóż go na przerywanym obrysie), a dziurka od klucza przebija całą kłódkę.',
+      shapes: [rect(290, 260, 220, 160, 22), circle(400, 260, 95), circle(400, 260, 58), rect(285, 140, 230, 120),
+               circle(400, 318, 20), poly([390, 322], [410, 322], [417, 385], [383, 385])], fixed: [], helpers: [3],
+      target: M(U(0, I(M(1, 2), 3)), 4, 5),
+      hint: ['Ustaw korpus, oba koła współśrodkowo na pałąku, nóż na przerywanym obrysie i dziurkę od klucza', 'Duże + małe koło → Odejmij przód', 'Pierścień + nóż → Część wspólna', 'Korpus + pałąk → Suma', 'Zaznacz wszystko → Odejmij przód'] },
+  ];
+
+  // ---------- canvas ----------
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), board = $('board'), ctx = board.getContext('2d');
+  const tcv = $('target'), tctx = tcv.getContext('2d');
+  const hit = document.createElement('canvas').getContext('2d');
+  let R = 1;   // piksele urządzenia na 1 jednostkę planszy
+
+  const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+
+  function fit() {
+    const aw = stage.clientWidth, ah = stage.clientHeight;
+    if (!aw || !ah) return;
+    const sc = Math.min(aw / W, ah / H);
+    board.style.width = Math.floor(W * sc) + 'px';
+    board.style.height = Math.floor(H * sc) + 'px';
+    const dpr = window.devicePixelRatio || 1;
+    const nr = Math.min(3, Math.max(0.5, Math.round(sc * dpr * 4) / 4));
+    if (nr !== R || board.width !== Math.round(W * nr)) {
+      R = nr; board.width = Math.round(W * R); board.height = Math.round(H * R);
+      hatch = null; draw();
+    }
+    tcv.width = Math.round(tcv.clientWidth * dpr) || 200;
+    tcv.height = Math.round(tcv.width * H / ZONE);
+    drawTarget();
+  }
+
+  const COMP = { union: 'source-over', minus: 'destination-out', intersect: 'destination-in', exclude: 'xor' };
+
+  // maska kształtu (czarna) w skali s; węzeł 'move' = przesunięcie
+  function mask(node, s) {
+    node.cache = node.cache || {};
+    if (node.cache[s]) return node.cache[s];
+    const c = newCanvas(Math.round(W * s), Math.round(H * s)), x = c.getContext('2d');
+    if (node.path) {
+      x.setTransform(s, 0, 0, s, 0, 0); x.fillStyle = '#000'; x.fill(node.path);
+    } else if (node.op === 'move') {
+      x.drawImage(mask(node.c[0], s), node.dx * s, node.dy * s);
+    } else {
+      x.drawImage(mask(node.c[0], s), 0, 0);
+      x.globalCompositeOperation = COMP[node.op];
+      for (let i = 1; i < node.c.length; i++) x.drawImage(mask(node.c[i], s), 0, 0);
+    }
+    return (node.cache[s] = c);
+  }
+  function tint(m, color) {
+    const c = newCanvas(m.width, m.height), x = c.getContext('2d');
+    x.drawImage(m, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+  function ring(m, color, w) {
+    const c = newCanvas(m.width, m.height), x = c.getContext('2d');
+    for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; x.drawImage(m, Math.cos(t) * w, Math.sin(t) * w); }
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-out'; x.drawImage(m, 0, 0);
+    return c;
+  }
+  function visuals(item) {
+    if (item.vis && item.vis.R === R) return item.vis;
+    const m = mask(item.node, R);
+    return (item.vis = { R, fill: tint(m, item.color), line: ring(m, '#1d2433', 1.2 * R),
+      sel: ring(m, '#2f6df6', 3 * R), hov: ring(m, '#7ea2fb', 2 * R) });
+  }
+  let ghostVis = null, hatch = null;
+  function targetVis() {
+    if (ghostVis && ghostVis.R === R && ghostVis.node === targetNode) return ghostVis;
+    const m = mask(targetNode, R);
+    return (ghostVis = { R, node: targetNode, fill: tint(m, '#ebe6da'), line: ring(m, '#b5ad9b', 1.5 * R) });
+  }
+
+  // ---------- stan ----------
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem('boolean-progress') || '{}'); } catch (e) {}
+  let lvl = 0, level, targetNode, prims = [], items = [], selected = new Set(), hoverItem = null,
+      undoStack = [], ghost = true, showHint = false, solved = false, drag = null;
+  let nextId = 1;
+
+  function resolve(t) { return typeof t === 'number' ? prims[t] : { op: t.op, c: t.c.map(resolve) }; }
+  const placed = it => (it.tx || it.ty) ? { op: 'move', dx: it.tx, dy: it.ty, c: [it.node] } : it.node;
+
+  function hitNode(node, x, y) {
+    if (node.path) return hit.isPointInPath(node.path, x, y);
+    if (node.op === 'move') return hitNode(node.c[0], x - node.dx, y - node.dy);
+    const r = node.c.map(c => hitNode(c, x, y));
+    switch (node.op) {
+      case 'union': return r.some(Boolean);
+      case 'minus': return r[0] && !r.slice(1).some(Boolean);
+      case 'intersect': return r.every(Boolean);
+      case 'exclude': return r.filter(Boolean).length % 2 === 1;
+    }
+  }
+
+  function draw() {
+    if (!level) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, board.width, board.height);
+    // strefy: projekt (lewa) i elementy (prawa)
+    ctx.setTransform(R, 0, 0, R, 0, 0);
+    ctx.fillStyle = 'rgba(120,100,60,.045)'; ctx.fillRect(ZONE, 0, W - ZONE, H);
+    ctx.strokeStyle = '#d9d2c3'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(ZONE, 12); ctx.lineTo(ZONE, H - 12); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#a39a87'; ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillText('PROJEKT', 18, 26); ctx.fillText('ELEMENTY', ZONE + 18, 26);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (ghost) {
+      const g = targetVis(); ctx.drawImage(g.fill, 0, 0); ctx.drawImage(g.line, 0, 0);
+      // kształty pomocnicze (niewidoczne w celu) — przerywany obrys ich miejsca
+      ctx.setTransform(R, 0, 0, R, 0, 0);
+      ctx.strokeStyle = '#a39a87'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 5]);
+      for (const i of level.helpers || []) ctx.stroke(prims[i].path);
+      ctx.setLineDash([]); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    for (const it of items) {
+      const v = visuals(it), ox = it.tx * R, oy = it.ty * R;
+      ctx.globalAlpha = 0.78; ctx.drawImage(v.fill, ox, oy); ctx.globalAlpha = 1;
+      ctx.drawImage(v.line, ox, oy);
+    }
+    for (const it of items) {
+      const v = visuals(it), ox = it.tx * R, oy = it.ty * R;
+      if (selected.has(it.id)) ctx.drawImage(v.sel, ox, oy);
+      else if (hoverItem === it.id) ctx.drawImage(v.hov, ox, oy);
+    }
+    updateUI();
+  }
+
+  function drawTarget() {
+    if (!targetNode) return;
+    const m = mask(targetNode, 1);
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, tcv.width, tcv.height);
+    tctx.drawImage(tint(m, '#1d2433'), 0, 0, ZONE, H, 0, 0, tcv.width, tcv.height);
+  }
+
+  function updateUI() {
+    const n = selected.size;
+    document.querySelectorAll('.op').forEach(b => b.disabled = n < 2 || solved);
+    if (solved) return;
+    const st = $('status');
+    st.className = 'status';
+    if (items.length === 1) {
+      st.className = 'status bad';
+      st.textContent = 'Został jeden kształt, ale nie pasuje do celu. Cofnij (Ctrl+Z) i spróbuj inaczej.';
+    } else {
+      st.textContent = `Kształtów: ${items.length}, zaznaczonych: ${n}.` + (n < 2 ? ' Do operacji zaznacz co najmniej dwa — klikaj z wciśniętym SHIFT lub CTRL.' : '');
+    }
+  }
+
+  function iou(a, b) {
+    const s = 0.5, A = mask(a, s), B = mask(b, s);
+    const da = A.getContext('2d').getImageData(0, 0, A.width, A.height).data;
+    const db = B.getContext('2d').getImageData(0, 0, B.width, B.height).data;
+    let inter = 0, uni = 0;
+    for (let i = 3; i < da.length; i += 4) { const p = da[i] > 127, q = db[i] > 127; if (p && q) inter++; if (p || q) uni++; }
+    return uni ? inter / uni : 0;
+  }
+
+  function check() {
+    if (items.length !== 1 || solved) return;
+    if (iou(placed(items[0]), targetNode) >= MATCH) {
+      solved = true; selected.clear();
+      $('status').className = 'status ok';
+      $('status').textContent = 'Kształt zgadza się z celem!';
+      if (!progress[lvl]) { progress[lvl] = true; localStorage.setItem('boolean-progress', JSON.stringify(progress)); buildNav(); }
+      $('winText').textContent = lvl < LEVELS.length - 1 ? 'Brawo! Kształt gotowy.' : 'Brawo! Wszystkie poziomy ukończone.';
+      $('winNext').style.display = lvl < LEVELS.length - 1 ? '' : 'none';
+      $('win').classList.add('show');
+      draw();
+    }
+  }
+
+  const snapshot = () => ({ items: items.map(i => ({ ...i })), selected: new Set(selected) });
+
+  function apply(op) {
+    if (selected.size < 2 || solved) return;
+    undoStack.push(snapshot());
+    const sel = items.filter(it => selected.has(it.id));   // od dołu do góry
+    const idx = items.indexOf(sel[0]);
+    const res = { id: nextId++, node: { op, c: sel.map(placed) }, color: sel[0].color, tx: 0, ty: 0, fixed: false, slots: [[0, 0]] };
+    items = items.filter(it => !selected.has(it.id));
+    items.splice(idx, 0, res);
+    selected = new Set([res.id]);
+    draw(); check();
+  }
+
+  function undo() {
+    const h = undoStack.pop(); if (!h) return;
+    items = h.items; selected = h.selected; solved = false;
+    $('win').classList.remove('show');
+    draw();
+  }
+
+  // ---------- przeciąganie ----------
+  function pos(e) {
+    const r = board.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function itemAt(p) {
+    for (let i = items.length - 1; i >= 0; i--) if (hitNode(placed(items[i]), p.x, p.y)) return items[i];
+    return null;
+  }
+  function snap(it, tx, ty) {
+    let best = null, bd = SNAP;
+    for (const [sx, sy] of it.slots) { const d = Math.hypot(tx - sx, ty - sy); if (d < bd) { bd = d; best = [sx, sy]; } }
+    return best || [tx, ty];
+  }
+
+  board.addEventListener('pointerdown', e => {
+    if (solved || e.button !== 0) return;
+    const p = pos(e), it = itemAt(p);
+    const multi = e.shiftKey || e.ctrlKey || e.metaKey;
+    if (!it) { if (!multi) selected.clear(); draw(); return; }
+    if (multi) { selected.has(it.id) ? selected.delete(it.id) : selected.add(it.id); draw(); return; }
+    const wasInGroup = selected.has(it.id) && selected.size > 1;
+    if (!selected.has(it.id)) selected = new Set([it.id]);
+    board.setPointerCapture(e.pointerId);
+    drag = { start: p, grab: it, wasInGroup, moved: false, snap: snapshot(),
+      orig: new Map(items.filter(i => selected.has(i.id)).map(i => [i.id, [i.tx, i.ty]])) };
+    draw();
+  });
+
+  board.addEventListener('pointermove', e => {
+    const p = pos(e);
+    if (drag) {
+      const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+      drag.moved = true;
+      // przesuwany „za uchwyt” kształt przyciąga się do miejsca; reszta zaznaczenia jedzie razem z nim
+      const g = drag.grab, go = drag.orig.get(g.id);
+      let ddx = dx, ddy = dy;
+      if (!g.fixed) { const [sx, sy] = snap(g, go[0] + dx, go[1] + dy); ddx = sx - go[0]; ddy = sy - go[1]; }
+      for (const it of items) {
+        if (!selected.has(it.id) || it.fixed) continue;
+        const o = drag.orig.get(it.id);
+        it.tx = o[0] + ddx; it.ty = o[1] + ddy;
+      }
+      board.style.cursor = 'grabbing';
+      draw();
+      return;
+    }
+    const it = itemAt(p);
+    const id = it ? it.id : null;
+    board.style.cursor = !it || solved ? 'default' : it.fixed ? 'pointer' : 'grab';
+    if (id !== hoverItem) { hoverItem = id; draw(); }
+  });
+
+  board.addEventListener('pointerup', () => {
+    if (!drag) return;
+    if (drag.moved) {
+      // po upuszczeniu każdy kształt z zaznaczenia sam przyciąga się do najbliższego miejsca
+      for (const it of items) if (selected.has(it.id) && !it.fixed) { const [sx, sy] = snap(it, it.tx, it.ty); it.tx = sx; it.ty = sy; }
+      undoStack.push(drag.snap);
+    } else if (drag.wasInGroup) {
+      selected = new Set([drag.grab.id]);
+    }
+    drag = null; board.style.cursor = 'grab';
+    draw(); check();
+  });
+  board.addEventListener('pointerleave', () => { if (!drag && hoverItem !== null) { hoverItem = null; draw(); } });
+
+  // ---------- poziomy ----------
+  function bbox(node) {
+    const s = 0.25, m = mask(node, s), d = m.getContext('2d').getImageData(0, 0, m.width, m.height).data;
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++)
+      if (d[(y * m.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return { x0: x0 / s, y0: y0 / s, x1: (x1 + 1) / s, y1: (y1 + 1) / s };
+  }
+  // ułożenie elementów w rzędach na półce po prawej stronie; zwraca przesunięcia [tx, ty]
+  function layoutPieces(nodes) {
+    const X0 = ZONE + 24, X1 = W - 24, Y0 = 30, Y1 = H - 10, gap = 22;
+    const ps = nodes.map((node, i) => { const b = bbox(node); return { i, b, w: b.x1 - b.x0, h: b.y1 - b.y0 }; });
+    for (let k = ps.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ps[k], ps[j]] = [ps[j], ps[k]]; }
+    ps.sort((a, b) => b.h - a.h);
+    const rows = []; let row;
+    for (const p of ps) {
+      row = rows.find(r => r.w + gap + p.w <= X1 - X0);
+      if (!row) { row = { ps: [], w: -gap, h: 0 }; rows.push(row); }
+      row.ps.push(p); row.w += gap + p.w; row.h = Math.max(row.h, p.h);
+    }
+    const sumH = rows.reduce((a, r) => a + r.h, 0), avail = Y1 - Y0;
+    const gy = rows.length > 1 ? Math.min(gap * 1.5, (avail - sumH) / (rows.length - 1)) : 0;
+    let y = Y0 + Math.max(0, (avail - sumH - gy * (rows.length - 1)) / 2);
+    const res = [];
+    for (const r of rows) {
+      let x = X0 + (X1 - X0 - r.w) / 2;
+      for (const p of r.ps) { res[p.i] = [Math.round(x - p.b.x0), Math.round(y + (r.h - p.h) / 2 - p.b.y0)]; x += p.w + gap; }
+      y += r.h + gy;
+    }
+    return res;
+  }
+  const sigOf = d => { const m = d.match(/^M(-?[\d.]+) (-?[\d.]+)(.*)$/s); return { x: +m[1], y: +m[2], sig: m[3] }; };
+
+  function reset() {
+    const shift = new DOMMatrix().translate(OX, 0);
+    prims = level.shapes.map(d => { const p = new Path2D(); p.addPath(new Path2D(d), shift); return { path: p }; });
+    targetNode = resolve(level.target);
+    ghostVis = null;
+    const sigs = level.shapes.map(sigOf);
+    const fixed = new Set(level.fixed || []);
+    const movable = prims.map((n, i) => i).filter(i => !fixed.has(i));
+    const lay = layoutPieces(movable.map(i => prims[i]));
+    items = prims.map((node, i) => {
+      // miejsca, w które ten kształt pasuje: własne + miejsca identycznych kształtów
+      const slots = sigs.map((s, j) => s.sig === sigs[i].sig && !fixed.has(j) ? [s.x - sigs[i].x, s.y - sigs[i].y] : null).filter(Boolean);
+      const [tx, ty] = fixed.has(i) ? [0, 0] : lay[movable.indexOf(i)];
+      return { id: nextId++, node, color: COLORS[i % COLORS.length], tx, ty, fixed: fixed.has(i), slots: slots.length ? slots : [[0, 0]] };
+    });
+    selected = new Set(); undoStack = []; solved = false; hoverItem = null; drag = null;
+    $('win').classList.remove('show');
+    draw(); drawTarget();
+  }
+
+  function loadLevel(i) {
+    lvl = Math.max(0, Math.min(LEVELS.length - 1, i));
+    level = LEVELS[lvl];
+    $('lvlName').innerHTML = `${level.name}<small>poziom ${lvl + 1} z ${LEVELS.length}</small>`;
+    $('lvlDesc').textContent = level.desc;
+    $('hint').innerHTML = '<b>Kroki:</b><ol>' + level.hint.map(h => `<li>${h}</li>`).join('') + '</ol>';
+    location.replace('#' + (lvl + 1));
+    buildNav();
+    reset();
+  }
+  function buildNav() {
+    const nav = $('levels'); nav.innerHTML = '';
+    LEVELS.forEach((L, i) => {
+      const b = document.createElement('button');
+      b.textContent = i + 1; b.title = L.name;
+      if (progress[i]) b.classList.add('done');
+      if (i === lvl) b.classList.add('current');
+      b.onclick = () => loadLevel(i);
+      nav.appendChild(b);
+    });
+  }
+  const toggleGhost = () => { ghost = !ghost; $('bGhost').classList.toggle('on', ghost); draw(); };
+  const toggleHint = () => { showHint = !showHint; $('bHint').classList.toggle('on', showHint); $('hint').classList.toggle('show', showHint); };
+
+  document.querySelectorAll('.op').forEach(b => b.onclick = () => apply(b.dataset.op));
+  $('bUndo').onclick = undo;
+  $('bReset').onclick = reset;
+  $('bGhost').onclick = toggleGhost;
+  $('bHint').onclick = toggleHint;
+  $('winStay').onclick = () => $('win').classList.remove('show');
+  $('winNext').onclick = () => loadLevel(lvl + 1);
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'a') { e.preventDefault(); if (!solved) { selected = new Set(items.map(i => i.id)); draw(); } return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const ops = { '1': 'union', '2': 'minus', '3': 'intersect', '4': 'exclude' };
+    if (ops[k]) apply(ops[k]);
+    else if (k === 'escape') { selected.clear(); draw(); }
+    else if (k === 'g') toggleGhost();
+    else if (k === 'h') toggleHint();
+    else if (k === 'r') reset();
+    else if (k === 'arrowright') loadLevel(lvl + 1);
+    else if (k === 'arrowleft') loadLevel(lvl - 1);
+  });
+
+  const fromHash = parseInt(location.hash.slice(1), 10);
+  loadLevel(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+  new ResizeObserver(fit).observe(stage);
+  fit();
+})();
+</script>
+</body>
+</html>

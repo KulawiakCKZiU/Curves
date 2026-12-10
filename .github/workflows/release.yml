@@ -1,0 +1,30 @@
+# Buduje instalator Windows i publikuje go jako wydanie na GitHubie.
+# Uruchamia się po wypchnięciu znacznika wersji, np.:  npm version patch  →  git push --follow-tags
+# Zainstalowane programy w pracowni same pobiorą nowe wydanie.
+name: Wydanie
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Zbuduj i opublikuj instalator
+        run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
